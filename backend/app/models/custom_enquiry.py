@@ -16,6 +16,8 @@ class CustomEnquiry(db.Model):
     brief = db.Column(db.Text, nullable=False)
     artwork_filename = db.Column(db.String(255), nullable=True)
     artwork_stored_name = db.Column(db.String(255), nullable=True)
+    artwork_mime = db.Column(db.String(120), nullable=True)
+    artwork_data = db.Column(db.LargeBinary, nullable=True)
     status = db.Column(db.String(30), nullable=False, default='new')
     admin_notes = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

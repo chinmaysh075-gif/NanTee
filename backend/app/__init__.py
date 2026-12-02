@@ -12,11 +12,15 @@ migrate = Migrate()
 
 
 def create_app():
-    app = Flask(__name__)
+    instance_path = '/tmp/nantee_instance' if os.getenv('VERCEL') else None
+    app = Flask(__name__, instance_path=instance_path) if instance_path else Flask(__name__)
     app.config.from_object(Config)
 
-    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-    os.makedirs(app.instance_path, exist_ok=True)
+    for folder in (app.config['UPLOAD_FOLDER'], app.instance_path):
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError:
+            pass
 
     CORS(
         app,
@@ -28,7 +32,6 @@ def create_app():
     jwt.init_app(app)
     migrate.init_app(app, db)
 
-    # Ensure all models are imported before create_all
     from .models import (  # noqa: F401
         user,
         category,

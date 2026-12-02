@@ -1,5 +1,6 @@
+import io
 import os
-from flask import Blueprint, request, jsonify, current_app, send_from_directory
+from flask import Blueprint, request, jsonify, current_app, send_from_directory, send_file
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from ..models.user import User
 from ..models.order import Order
@@ -104,6 +105,14 @@ def update_custom_enquiry(enquiry_id):
 @admin_bp.route('/uploads/<path:filename>', methods=['GET'])
 def get_uploaded_file(filename):
     upload_dir = current_app.config['UPLOAD_FOLDER']
-    if not os.path.exists(os.path.join(upload_dir, filename)):
-        return jsonify({'msg': 'File not found'}), 404
-    return send_from_directory(upload_dir, filename)
+    file_path = os.path.join(upload_dir, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(upload_dir, filename)
+    enquiry = CustomEnquiry.query.filter_by(artwork_stored_name=filename).first()
+    if enquiry and enquiry.artwork_data:
+        return send_file(
+            io.BytesIO(enquiry.artwork_data),
+            mimetype=enquiry.artwork_mime or 'application/octet-stream',
+            download_name=enquiry.artwork_filename or filename,
+        )
+    return jsonify({'msg': 'File not found'}), 404

@@ -25,8 +25,8 @@ function CustomOrderSection() {
     if (files) {
       const file = files[0];
       if (file) {
-        if (file.size > 10 * 1024 * 1024) {
-          showToast('Please choose a file smaller than 10 MB.');
+        if (file.size > 4 * 1024 * 1024) {
+          showToast('Please choose a file smaller than 4 MB.');
           e.target.value = '';
           return;
         }
@@ -199,7 +199,7 @@ function CustomOrderSection() {
         <div id="fileLabel" className="hint">
           {form.artwork
             ? `Selected: ${form.artwork.name} (${(form.artwork.size / 1024 / 1024).toFixed(2)} MB)`
-            : 'Accepted: PNG, JPG, PDF. Max 10 MB.'}
+            : 'Accepted: PNG, JPG, PDF. Max 4 MB.'}
         </div>
 
         <label className="field">

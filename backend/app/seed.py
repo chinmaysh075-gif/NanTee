@@ -1,3 +1,4 @@
+from sqlalchemy.exc import IntegrityError
 from .models import db
 from .models.user import User
 from .models.category import Category
@@ -101,4 +102,7 @@ def seed_database():
         admin.set_password('admin123')
         db.session.add(admin)
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()

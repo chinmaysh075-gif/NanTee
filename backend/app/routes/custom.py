@@ -1,3 +1,4 @@
+import mimetypes
 import os
 import uuid
 from flask import Blueprint, request, jsonify, current_app
@@ -45,17 +46,28 @@ def create_custom_enquiry():
 
     artwork_filename = None
     artwork_stored_name = None
+    artwork_mime = None
+    artwork_data = None
 
     if file and file.filename:
         if not _allowed_file(file.filename):
             return jsonify({'msg': 'Artwork must be a PNG, JPG, or PDF file.'}), 400
         original_name = secure_filename(file.filename)
         unique_name = f"{uuid.uuid4().hex[:12]}_{original_name}"
-        upload_dir = current_app.config['UPLOAD_FOLDER']
-        os.makedirs(upload_dir, exist_ok=True)
-        file.save(os.path.join(upload_dir, unique_name))
+        raw_bytes = file.read()
         artwork_filename = original_name
         artwork_stored_name = unique_name
+        artwork_mime = file.mimetype or mimetypes.guess_type(original_name)[0] or 'application/octet-stream'
+        artwork_data = raw_bytes
+
+        try:
+            upload_dir = current_app.config['UPLOAD_FOLDER']
+            os.makedirs(upload_dir, exist_ok=True)
+            with open(os.path.join(upload_dir, unique_name), 'wb') as out:
+                out.write(raw_bytes)
+        except OSError:
+            # Serverless environments may not persist local disk; DB binary column stores the file
+            pass
 
     enquiry_ref = 'NTC' + uuid.uuid4().hex.upper()[:5]
 
@@ -70,6 +82,8 @@ def create_custom_enquiry():
         brief=brief,
         artwork_filename=artwork_filename,
         artwork_stored_name=artwork_stored_name,
+        artwork_mime=artwork_mime,
+        artwork_data=artwork_data,
         status='new',
     )
     db.session.add(enquiry)
