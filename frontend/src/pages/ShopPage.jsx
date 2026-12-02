@@ -17,8 +17,9 @@ function ShopPage() {
     api
       .get('/products')
       .then((res) => {
-        setProducts(res.data);
-        setFiltered(res.data);
+        const list = Array.isArray(res.data) ? res.data : [];
+        setProducts(list);
+        setFiltered(list);
       })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));

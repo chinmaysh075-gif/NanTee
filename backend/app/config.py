@@ -9,9 +9,18 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 IS_VERCEL = bool(os.getenv('VERCEL'))
 
 
+def _clean_raw_db_url(raw_uri):
+    uri = (raw_uri or '').strip()
+    if uri.startswith('psql '):
+        uri = uri[5:].strip()
+    if (uri.startswith("'") and uri.endswith("'")) or (uri.startswith('"') and uri.endswith('"')):
+        uri = uri[1:-1].strip()
+    return uri
+
+
 def _build_db_config():
     default_db = 'sqlite:////tmp/nantee.db' if IS_VERCEL else 'sqlite:///nantee.db'
-    raw_uri = os.getenv('DATABASE_URL', default_db).strip()
+    raw_uri = _clean_raw_db_url(os.getenv('DATABASE_URL', default_db)) or default_db
     engine_options = {'pool_pre_ping': True}
 
     if raw_uri.startswith('postgres://') or raw_uri.startswith('postgresql://'):

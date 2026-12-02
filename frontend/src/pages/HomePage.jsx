@@ -15,8 +15,13 @@ function HomePage() {
     api
       .get('/products')
       .then((res) => {
-        setProducts(res.data);
-        setError('');
+        if (Array.isArray(res.data)) {
+          setProducts(res.data);
+          setError('');
+        } else {
+          setProducts([]);
+          setError('Unexpected API response from server.');
+        }
       })
       .catch(() => {
         setError('Could not load products from server.');
