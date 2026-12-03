@@ -104,6 +104,10 @@ def create_order():
             order_id=order.id,
             product_id=it['product_id'],
             variant_id=it['variant'].id,
+            product_name_snapshot=it['variant'].product.name if it['variant'].product else None,
+            fit_snapshot=it['variant'].product.fit if it['variant'].product else None,
+            size_snapshot=it['variant'].size,
+            colour_snapshot=it['variant'].colour,
             quantity=it['quantity'],
             price_paise=it['price_paise'],
         )

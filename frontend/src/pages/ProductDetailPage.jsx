@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import api from '../services/api';
+import api, { resolveBackendUrl } from '../services/api';
 import { CartContext } from '../context/CartContext';
 import { LIGHT_TEE_COLORS, TEE_COLORS } from '../utils/nantee';
 
@@ -12,6 +12,7 @@ function ProductDetailPage() {
   const { addItem, openCart, showToast } = useContext(CartContext);
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
+  const [activeImageUrl, setActiveImageUrl] = useState('');
   const [qty, setQty] = useState(1);
 
   useEffect(() => {
@@ -22,6 +23,9 @@ function ProductDetailPage() {
         setProduct(res.data);
         const firstColor = res.data.variants?.[0]?.colour || 'Black';
         setSelectedColor(firstColor);
+        const imgs = res.data.images || [];
+        const primary = imgs.find((i) => i.is_primary) || imgs[0];
+        setActiveImageUrl(primary?.image_url || '');
         setError('');
       })
       .catch(() => setError('Product not found.'))
@@ -54,7 +58,9 @@ function ProductDetailPage() {
     (v) => v.size === selectedSize && v.colour === selectedColor
   );
 
-  const primaryImage = product.images?.find((img) => img.is_primary) || product.images?.[0];
+  const images = product.images || [];
+  const primaryImage = images.find((img) => img.is_primary) || images[0];
+  const shownImageUrl = activeImageUrl || primaryImage?.image_url || '';
   const teeBg = TEE_COLORS[selectedColor] || '#252525';
   const isLightTee = LIGHT_TEE_COLORS.includes(selectedColor);
   const printText =
@@ -103,21 +109,37 @@ function ProductDetailPage() {
       </div>
 
       <div className="two-col">
-        <div className="product-art detail-art">
-          {product.tag && <span className="tag">{product.tag}</span>}
-          {primaryImage?.image_url ? (
-            <img
-              src={primaryImage.image_url}
-              alt={product.name}
-              style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            <>
-              <div className="tee" style={{ background: teeBg }} />
-              <div className={`print ${isLightTee ? 'dark' : ''}`} style={{ fontSize: '24px' }}>
-                {printText}
-              </div>
-            </>
+        <div>
+          <div className="product-art detail-art">
+            {product.tag && <span className="tag">{product.tag}</span>}
+            {shownImageUrl ? (
+              <img
+                src={resolveBackendUrl(shownImageUrl)}
+                alt={product.name}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : (
+              <>
+                <div className="tee" style={{ background: teeBg }} />
+                <div className={`print ${isLightTee ? 'dark' : ''}`} style={{ fontSize: '24px' }}>
+                  {printText}
+                </div>
+              </>
+            )}
+          </div>
+          {images.length > 1 && (
+            <div className="thumb-strip">
+              {images.map((img) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  className={`thumb-btn ${shownImageUrl === img.image_url ? 'active' : ''}`}
+                  onClick={() => setActiveImageUrl(img.image_url)}
+                >
+                  <img src={resolveBackendUrl(img.image_url)} alt={product.name} />
+                </button>
+              ))}
+            </div>
           )}
         </div>
 

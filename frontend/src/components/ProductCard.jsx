@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CartContext } from '../context/CartContext';
+import { resolveBackendUrl } from '../services/api';
 import { LIGHT_TEE_COLORS, TEE_COLORS } from '../utils/nantee';
 
 function ProductCard({ product }) {
@@ -87,9 +88,9 @@ function ProductCard({ product }) {
         {product.tag && <span className="tag">{product.tag}</span>}
         {primaryImage?.image_url ? (
           <img
-            src={primaryImage.image_url}
+            src={resolveBackendUrl(primaryImage.image_url)}
             alt={product.name}
-            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'cover' }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
           <>

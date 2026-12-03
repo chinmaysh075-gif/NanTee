@@ -84,6 +84,10 @@ def create_payment_order():
             order_id=order.id,
             product_id=oi['product_id'],
             variant_id=oi['variant'].id,
+            product_name_snapshot=oi['variant'].product.name if oi['variant'].product else None,
+            fit_snapshot=oi['variant'].product.fit if oi['variant'].product else None,
+            size_snapshot=oi['variant'].size,
+            colour_snapshot=oi['variant'].colour,
             quantity=oi['quantity'],
             price_paise=oi['price_paise'],
         ))

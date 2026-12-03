@@ -54,6 +54,20 @@ def list_orders():
     return jsonify([o.to_dict(include_items=True) for o in orders]), 200
 
 
+@admin_bp.route('/orders/<int:order_id>', methods=['GET'])
+@jwt_required()
+def get_order_detail(order_id):
+    if not _admin_required():
+        return jsonify({'msg': 'Admin privilege required'}), 403
+    order = Order.query.get_or_404(order_id)
+    data = order.to_dict(include_items=True)
+    if order.payment:
+        data['payment'] = order.payment.to_dict()
+    if order.user:
+        data['user'] = order.user.to_dict()
+    return jsonify(data), 200
+
+
 @admin_bp.route('/orders/<int:order_id>', methods=['PATCH'])
 @jwt_required()
 def update_order(order_id):

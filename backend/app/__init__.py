@@ -3,6 +3,7 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from flask_migrate import Migrate
+from sqlalchemy import inspect, text
 from .config import Config
 from .models import db
 from .routes import api_blueprint
@@ -11,10 +12,81 @@ jwt = JWTManager()
 migrate = Migrate()
 
 
+def _sync_schema():
+    """Ensure newer optional columns exist on pre-existing SQLite/Postgres tables."""
+    inspector = inspect(db.engine)
+    dialect = db.engine.dialect.name
+    binary_type = 'BYTEA' if dialect == 'postgresql' else 'BLOB'
+
+    column_migrations = {
+        'product_images': [
+            ('stored_name', 'VARCHAR(255)'),
+            ('image_mime', 'VARCHAR(120)'),
+            ('image_data', binary_type),
+        ],
+        'order_items': [
+            ('product_name_snapshot', 'VARCHAR(150)'),
+            ('fit_snapshot', 'VARCHAR(50)'),
+            ('size_snapshot', 'VARCHAR(10)'),
+            ('colour_snapshot', 'VARCHAR(30)'),
+        ],
+    }
+
+    for table, cols in column_migrations.items():
+        if not inspector.has_table(table):
+            continue
+        existing = {c['name'] for c in inspector.get_columns(table)}
+        for col_name, col_type in cols:
+            if col_name not in existing:
+                db.session.execute(text(f'ALTER TABLE {table} ADD COLUMN {col_name} {col_type}'))
+
+    if inspector.has_table('order_items'):
+        cols_info = {c['name']: c for c in inspector.get_columns('order_items')}
+        if cols_info.get('product_id') and not cols_info['product_id'].get('nullable', True):
+            if dialect == 'postgresql':
+                try:
+                    db.session.execute(text('ALTER TABLE order_items ALTER COLUMN product_id DROP NOT NULL'))
+                except Exception:
+                    pass
+            elif dialect == 'sqlite':
+                db.session.execute(text('''
+                    CREATE TABLE order_items_new (
+                        id INTEGER NOT NULL PRIMARY KEY,
+                        order_id INTEGER NOT NULL REFERENCES orders(id),
+                        product_id INTEGER REFERENCES products(id),
+                        variant_id INTEGER REFERENCES product_variants(id),
+                        product_name_snapshot VARCHAR(150),
+                        fit_snapshot VARCHAR(50),
+                        size_snapshot VARCHAR(10),
+                        colour_snapshot VARCHAR(30),
+                        quantity INTEGER NOT NULL,
+                        price_paise INTEGER NOT NULL,
+                        created_at DATETIME
+                    )
+                '''))
+                db.session.execute(text('''
+                    INSERT INTO order_items_new (
+                        id, order_id, product_id, variant_id,
+                        product_name_snapshot, fit_snapshot, size_snapshot, colour_snapshot,
+                        quantity, price_paise, created_at
+                    )
+                    SELECT
+                        id, order_id, product_id, variant_id,
+                        product_name_snapshot, fit_snapshot, size_snapshot, colour_snapshot,
+                        quantity, price_paise, created_at
+                    FROM order_items
+                '''))
+                db.session.execute(text('DROP TABLE order_items'))
+                db.session.execute(text('ALTER TABLE order_items_new RENAME TO order_items'))
+
+    db.session.commit()
+
+
 def _init_db(app):
     try:
         with app.app_context():
             db.create_all()
+            _sync_schema()
             from .seed import seed_database
             seed_database()
         app.config['DB_INITIALIZED'] = True
